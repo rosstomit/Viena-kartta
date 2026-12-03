@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vienan Karjalan DNA-sukukartta</title>
+  <link rel="stylesheet" href="./leaflet.css" />
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; font-family: system-ui, -apple-system, sans-serif; display: flex; }
+    #map { flex: 1; height: 100vh; width: 100%; background: #e5e3df; }
+    
+    #sidebar {
+      width: 380px; background: #fff; border-left: 1px solid #ddd;
+      padding: 24px; box-shadow: -2px 0 10px rgba(0,0,0,0.08);
+      overflow-y: auto; display: none; z-index: 1000;
+    }
+    #sidebar.active { display: block; }
+    .close-btn { float: right; cursor: pointer; font-size: 20px; border: none; background: none; color: #666; }
+    
+    .popup-title { font-weight: bold; font-size: 15px; margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 4px; }
+    .family-list { list-style: none; padding: 0; margin: 0; }
+    .family-list li { margin: 5px 0; font-size: 14px; }
+    .tested-link { font-weight: bold; color: #0056b3; text-decoration: underline; cursor: pointer; }
+    .untested { color: #555; }
+    .untested-tag { font-size: 12px; color: #888; font-style: italic; }
+    
+    .haplo-badge {
+      display: inline-block; background: #e8f0fe; color: #1967d2;
+      padding: 4px 10px; border-radius: 12px; font-weight: 600; font-size: 13px; margin: 8px 0 16px 0;
+    }
+    .tree-img { max-width: 100%; border-radius: 6px; margin-top: 16px; border: 1px solid #ddd; }
+
+    #loading {
+      position: absolute; top: 15px; left: 50%; transform: translateX(-50%);
+      background: white; padding: 10px 20px; border-radius: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2); z-index: 1000; font-size: 14px; font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loading">Ladataan sukutietoja...</div>
+  <div id="map"></div>
+
+  <div id="sidebar">
+    <button class="close-btn" onclick="closeSidebar()">&times;</button>
+    <div id="sidebar-content"></div>
+  </div>
+
+  <script src="./leaflet.js"></script>
+
+  <script>
+    const GOOGLE_SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk/pub?gid=0&single=true&output=csv';
+
+    if (typeof L === 'undefined') {
+      document.getElementById('loading').innerText = 'Virhe: Varmista että leaflet.js ja leaflet.css ovat samassa kansiossa index.html:n kanssa.';
+    } else {
+      const map = L.map('map').setView([64.8, 30.6], 8);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+
+      let villages = [];
+
+      function parseCoord(coordStr) {
+        if (!coordStr) return null;
+        const cleanStr = coordStr.toString().trim().replace(',', '.');
+        const parts = cleanStr.match(/(\d+)[°\s]+(\d+)['\s]+([\d.]+)["\s]*([NSEW])/i);
+        if (!parts) return parseFloat(cleanStr);
+        let deg = parseFloat(parts[1]) + parseFloat(parts[2]) / 60 + parseFloat(parts[3]) / 3600;
+        if (parts[4].toUpperCase() === 'S' || parts[4].toUpperCase() === 'W') deg = -deg;
+        return deg;
+      }
+
+      function parseCSV(text) {
+        const lines = text.split(/\r?\n/);
+        if (lines.length < 2) return [];
+        const splitLine = (line) => {
+          const res = [];
+          let cur = '', inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            const c = line[i];
+            if (c === '"' && line[i+1] === '"') { cur += '"'; i++; }
+            else if (c === '"') { inQuotes = !inQuotes; }
+            else if (c === ',' && !inQuotes) { res.push(cur); cur = ''; }
+            else { cur += c; }
+          }
+          res.push(cur);
+          return res;
+        };
+        const headers = splitLine(lines[0]).map(h => h.trim());
+        return lines.slice(1).filter(l => l.trim()).map(line => {
+          const vals = splitLine(line);
+          const obj = {};
+          headers.forEach((h, idx) => obj[h] = vals[idx] || '');
+          return obj;
+        });
+      }
+
+      fetch(GOOGLE_SHEETS_CSV_URL)
+        .then(res => {
+          if (!res.ok) throw new Error('Google Sheets ei vastaa (' + res.status + ')');
+          return res.text();
+        })
+        .then(csvText => {
+          const rows = parseCSV(csvText);
+          document.getElementById('loading').style.display = 'none';
+          buildMap(rows);
+        })
+        .catch(err => {
+          document.getElementById('loading').innerText = 'Latausvirhe: ' + err.message;
+          document.getElementById('loading').style.color = 'red';
+        });
+
+      function buildMap(rows) {
+        let currentVillage = null;
+
+        rows.forEach(row => {
+          const vName = row['Kylän nimi']?.trim();
+          const lat = parseCoord(row['Leveysaste (Lat)']);
+          const lon = parseCoord(row['Pituusaste (Lon)']);
+
+          if (vName && !isNaN(lat) && !isNaN(lon)) {
+            currentVillage = { name: vName, lat: lat, lon: lon, families: [] };
+            villages.push(currentVillage);
+          }
+
+          const famName = row['Sukunimi']?.trim();
+          if (famName && currentVillage) {
+            currentVillage.families.push({
+              name: famName,
+              tested: row['Testattu (Kyllä/Ei)']?.trim().toLowerCase() === 'kyllä',
+              haplogroup: row['Haploryhmä']?.trim() || '',
+              info: row['Perustietoteksti']?.trim() || '',
+              treeImg: row['Sukupuukuva']?.trim() || ''
+            });
+          }
+        });
+
+        villages.forEach((v, vIndex) => {
+          const marker = L.circleMarker([v.lat, v.lon], {
+            radius: 8,
+            fillColor: '#d9534f',
+            color: '#ffffff',
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.9
+          }).addTo(map);
+
+          let listHtml = '<ul class="family-list">';
+          v.families.forEach((f, fIndex) => {
+            if (f.tested) {
+              listHtml += `<li><span class="tested-link" onclick="showFamily(${vIndex}, ${fIndex})">${f.name}</span></li>`;
+            } else {
+              listHtml += `<li class="untested">${f.name} <span class="untested-tag">(ei DNA-testattu)</span></li>`;
+            }
+          });
+          listHtml += '</ul>';
+
+          marker.bindPopup(`<div class="popup-title">${v.name}</div>${listHtml}`);
+        });
+      }
+
+      window.showFamily = function(vIndex, fIndex) {
+        const village = villages[vIndex];
+        const family = village.families[fIndex];
+        
+        let html = `
+          <small style="color:#666;">${village.name}</small>
+          <h2 style="margin: 4px 0;">${family.name}</h2>
+        `;
+        if (family.haplogroup) {
+          html += `<div class="haplo-badge">Haploryhmä: ${family.haplogroup}</div>`;
+        }
+        if (family.info) {
+          html += `<p style="line-height: 1.5; color: #222;">${family.info}</p>`;
+        } else {
+          html += `<p style="color: #777; font-style: italic;">Ei vielä tarkempaa perustietotekstiä.</p>`;
+        }
+        if (family.treeImg) {
+          html += `<img src="${family.treeImg}" alt="Sukupuu" class="tree-img" />`;
+        }
+
+        document.getElementById('sidebar-content').innerHTML = html;
+        document.getElementById('sidebar').classList.add('active');
+      };
+
+      window.closeSidebar = function() {
+        document.getElementById('sidebar').classList.remove('active');
+      };
+    }
+  </script>
+</body>
+</html>
