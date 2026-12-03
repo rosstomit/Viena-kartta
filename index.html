@@ -101,6 +101,13 @@
       });
     }
 
+    function getMarkerRadius(sizeStr) {
+      const s = (sizeStr || '').trim().toLowerCase();
+      if (s === 'iso') return 14;
+      if (s === 'keski') return 10;
+      return 7;
+    }
+
     fetch(GOOGLE_SHEETS_CSV_URL)
       .then(res => {
         if (!res.ok) throw new Error('Google Sheets ei vastaa (' + res.status + ')');
@@ -122,6 +129,7 @@
       rows.forEach(row => {
         const vName = row['Kylän nimi']?.trim();
         const vLocationInfo = row['Paikkakuntatieto']?.trim() || '';
+        const vSize = row['Koko']?.trim() || '';
         const lat = parseCoord(row['Leveysaste (Lat)']);
         const lon = parseCoord(row['Pituusaste (Lon)']);
 
@@ -129,6 +137,7 @@
           currentVillage = {
             name: vName,
             locationInfo: vLocationInfo,
+            size: vSize,
             lat: lat,
             lon: lon,
             families: []
@@ -151,7 +160,7 @@
 
       villages.forEach((v, vIndex) => {
         const marker = new CircleMarker([v.lat, v.lon], {
-          radius: 8,
+          radius: getMarkerRadius(v.size),
           fillColor: '#d9534f',
           color: '#ffffff',
           weight: 2,
