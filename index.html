@@ -47,148 +47,144 @@
     <div id="sidebar-content"></div>
   </div>
 
-  <script src="leaflet.js"></script>
+  <script type="module">
+    import { LeafletMap, TileLayer, CircleMarker } from './leaflet.js';
 
-  <script>
     const GOOGLE_SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk/pub?output=csv';
 
-    if (typeof L === 'undefined') {
-      document.getElementById('loading').innerText = 'Virhe: leaflet.js ei latautunut. Tarkista tiedostonimi GitHubissa.';
-    } else {
-      const map = L.map('map').setView([64.8, 30.6], 8);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap'
-      }).addTo(map);
+    const map = new LeafletMap('map').setView([64.8, 30.6], 8);
+    new TileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
 
-      let villages = [];
+    let villages = [];
 
-      function parseCoord(coordStr) {
-        if (!coordStr) return null;
-        const cleanStr = coordStr.toString().trim().replace(',', '.');
-        const parts = cleanStr.match(/(\d+)[°\s]+(\d+)['\s]+([\d.]+)["\s]*([NSEW])/i);
-        if (!parts) return parseFloat(cleanStr);
-        let deg = parseFloat(parts[1]) + parseFloat(parts[2]) / 60 + parseFloat(parts[3]) / 3600;
-        if (parts[4].toUpperCase() === 'S' || parts[4].toUpperCase() === 'W') deg = -deg;
-        return deg;
-      }
-
-      function parseCSV(text) {
-        const lines = text.split(/\r?\n/);
-        if (lines.length < 2) return [];
-        const splitLine = (line) => {
-          const res = [];
-          let cur = '', inQuotes = false;
-          for (let i = 0; i < line.length; i++) {
-            const c = line[i];
-            if (c === '"' && line[i+1] === '"') { cur += '"'; i++; }
-            else if (c === '"') { inQuotes = !inQuotes; }
-            else if (c === ',' && !inQuotes) { res.push(cur); cur = ''; }
-            else { cur += c; }
-          }
-          res.push(cur);
-          return res;
-        };
-        const headers = splitLine(lines[0]).map(h => h.trim());
-        return lines.slice(1).filter(l => l.trim()).map(line => {
-          const vals = splitLine(line);
-          const obj = {};
-          headers.forEach((h, idx) => obj[h] = vals[idx] || '');
-          return obj;
-        });
-      }
-
-      fetch(GOOGLE_SHEETS_CSV_URL)
-        .then(res => {
-          if (!res.ok) throw new Error('Google Sheets ei vastaa (' + res.status + ')');
-          return res.text();
-        })
-        .then(csvText => {
-          const rows = parseCSV(csvText);
-          document.getElementById('loading').style.display = 'none';
-          buildMap(rows);
-        })
-        .catch(err => {
-          document.getElementById('loading').innerText = 'Latausvirhe: ' + err.message;
-          document.getElementById('loading').style.color = 'red';
-        });
-
-      function buildMap(rows) {
-        let currentVillage = null;
-
-        rows.forEach(row => {
-          const vName = row['Kylän nimi']?.trim();
-          const lat = parseCoord(row['Leveysaste (Lat)']);
-          const lon = parseCoord(row['Pituusaste (Lon)']);
-
-          if (vName && !isNaN(lat) && !isNaN(lon)) {
-            currentVillage = { name: vName, lat: lat, lon: lon, families: [] };
-            villages.push(currentVillage);
-          }
-
-          const famName = row['Sukunimi']?.trim();
-          if (famName && currentVillage) {
-            currentVillage.families.push({
-              name: famName,
-              tested: row['Testattu (Kyllä/Ei)']?.trim().toLowerCase() === 'kyllä',
-              haplogroup: row['Haploryhmä']?.trim() || '',
-              info: row['Perustietoteksti']?.trim() || '',
-              treeImg: row['Sukupuukuva']?.trim() || ''
-            });
-          }
-        });
-
-        villages.forEach((v, vIndex) => {
-          const marker = L.circleMarker([v.lat, v.lon], {
-            radius: 8,
-            fillColor: '#d9534f',
-            color: '#ffffff',
-            weight: 2,
-            opacity: 1,
-            fillOpacity: 0.9
-          }).addTo(map);
-
-          let listHtml = '<ul class="family-list">';
-          v.families.forEach((f, fIndex) => {
-            if (f.tested) {
-              listHtml += `<li><span class="tested-link" onclick="showFamily(${vIndex}, ${fIndex})">${f.name}</span></li>`;
-            } else {
-              listHtml += `<li class="untested">${f.name} <span class="untested-tag">(ei DNA-testattu)</span></li>`;
-            }
-          });
-          listHtml += '</ul>';
-
-          marker.bindPopup(`<div class="popup-title">${v.name}</div>${listHtml}`);
-        });
-      }
-
-      window.showFamily = function(vIndex, fIndex) {
-        const village = villages[vIndex];
-        const family = village.families[fIndex];
-        
-        let html = `
-          <small style="color:#666;">${village.name}</small>
-          <h2 style="margin: 4px 0;">${family.name}</h2>
-        `;
-        if (family.haplogroup) {
-          html += `<div class="haplo-badge">Haploryhmä: ${family.haplogroup}</div>`;
-        }
-        if (family.info) {
-          html += `<p style="line-height: 1.5; color: #222;">${family.info}</p>`;
-        } else {
-          html += `<p style="color: #777; font-style: italic;">Ei vielä tarkempaa perustietotekstiä.</p>`;
-        }
-        if (family.treeImg) {
-          html += `<img src="${family.treeImg}" alt="Sukupuu" class="tree-img" />`;
-        }
-
-        document.getElementById('sidebar-content').innerHTML = html;
-        document.getElementById('sidebar').classList.add('active');
-      };
-
-      window.closeSidebar = function() {
-        document.getElementById('sidebar').classList.remove('active');
-      };
+    function parseCoord(coordStr) {
+      if (!coordStr) return null;
+      const cleanStr = coordStr.toString().trim().replace(',', '.');
+      const parts = cleanStr.match(/(\d+)[°\s]+(\d+)['\s]+([\d.]+)["\s]*([NSEW])/i);
+      if (!parts) return parseFloat(cleanStr);
+      let deg = parseFloat(parts[1]) + parseFloat(parts[2]) / 60 + parseFloat(parts[3]) / 3600;
+      if (parts[4].toUpperCase() === 'S' || parts[4].toUpperCase() === 'W') deg = -deg;
+      return deg;
     }
+
+    function parseCSV(text) {
+      const lines = text.split(/\r?\n/);
+      if (lines.length < 2) return [];
+      const splitLine = (line) => {
+        const res = [];
+        let cur = '', inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const c = line[i];
+          if (c === '"' && line[i+1] === '"') { cur += '"'; i++; }
+          else if (c === '"') { inQuotes = !inQuotes; }
+          else if (c === ',' && !inQuotes) { res.push(cur); cur = ''; }
+          else { cur += c; }
+        }
+        res.push(cur);
+        return res;
+      };
+      const headers = splitLine(lines[0]).map(h => h.trim());
+      return lines.slice(1).filter(l => l.trim()).map(line => {
+        const vals = splitLine(line);
+        const obj = {};
+        headers.forEach((h, idx) => obj[h] = vals[idx] || '');
+        return obj;
+      });
+    }
+
+    fetch(GOOGLE_SHEETS_CSV_URL)
+      .then(res => {
+        if (!res.ok) throw new Error('Google Sheets ei vastaa (' + res.status + ')');
+        return res.text();
+      })
+      .then(csvText => {
+        const rows = parseCSV(csvText);
+        document.getElementById('loading').style.display = 'none';
+        buildMap(rows);
+      })
+      .catch(err => {
+        document.getElementById('loading').innerText = 'Latausvirhe: ' + err.message;
+        document.getElementById('loading').style.color = 'red';
+      });
+
+    function buildMap(rows) {
+      let currentVillage = null;
+
+      rows.forEach(row => {
+        const vName = row['Kylän nimi']?.trim();
+        const lat = parseCoord(row['Leveysaste (Lat)']);
+        const lon = parseCoord(row['Pituusaste (Lon)']);
+
+        if (vName && !isNaN(lat) && !isNaN(lon)) {
+          currentVillage = { name: vName, lat: lat, lon: lon, families: [] };
+          villages.push(currentVillage);
+        }
+
+        const famName = row['Sukunimi']?.trim();
+        if (famName && currentVillage) {
+          currentVillage.families.push({
+            name: famName,
+            tested: row['Testattu (Kyllä/Ei)']?.trim().toLowerCase() === 'kyllä',
+            haplogroup: row['Haploryhmä']?.trim() || '',
+            info: row['Perustietoteksti']?.trim() || '',
+            treeImg: row['Sukupuukuva']?.trim() || ''
+          });
+        }
+      });
+
+      villages.forEach((v, vIndex) => {
+        const marker = new CircleMarker([v.lat, v.lon], {
+          radius: 8,
+          fillColor: '#d9534f',
+          color: '#ffffff',
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.9
+        }).addTo(map);
+
+        let listHtml = '<ul class="family-list">';
+        v.families.forEach((f, fIndex) => {
+          if (f.tested) {
+            listHtml += `<li><span class="tested-link" onclick="showFamily(${vIndex}, ${fIndex})">${f.name}</span></li>`;
+          } else {
+            listHtml += `<li class="untested">${f.name} <span class="untested-tag">(ei DNA-testattu)</span></li>`;
+          }
+        });
+        listHtml += '</ul>';
+
+        marker.bindPopup(`<div class="popup-title">${v.name}</div>${listHtml}`);
+      });
+    }
+
+    window.showFamily = function(vIndex, fIndex) {
+      const village = villages[vIndex];
+      const family = village.families[fIndex];
+      
+      let html = `
+        <small style="color:#666;">${village.name}</small>
+        <h2 style="margin: 4px 0;">${family.name}</h2>
+      `;
+      if (family.haplogroup) {
+        html += `<div class="haplo-badge">Haploryhmä: ${family.haplogroup}</div>`;
+      }
+      if (family.info) {
+        html += `<p style="line-height: 1.5; color: #222;">${family.info}</p>`;
+      } else {
+        html += `<p style="color: #777; font-style: italic;">Ei vielä tarkempaa perustietotekstiä.</p>`;
+      }
+      if (family.treeImg) {
+        html += `<img src="${family.treeImg}" alt="Sukupuu" class="tree-img" />`;
+      }
+
+      document.getElementById('sidebar-content').innerHTML = html;
+      document.getElementById('sidebar').classList.add('active');
+    };
+
+    window.closeSidebar = function() {
+      document.getElementById('sidebar').classList.remove('active');
+    };
   </script>
 </body>
 </html>
