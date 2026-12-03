@@ -155,6 +155,11 @@
         listHtml += '</ul>';
 
         marker.bindPopup(`<div class="popup-title">${v.name}</div>${listHtml}`);
+
+        // Avaa ponnahdusikkunan heti hiiren viemisellä (hover)
+        marker.on('pointerover', function() {
+          this.openPopup();
+        });
       });
     }
 
