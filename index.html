@@ -17,7 +17,9 @@
     #sidebar.active { display: block; }
     .close-btn { float: right; cursor: pointer; font-size: 20px; border: none; background: none; color: #666; }
     
-    .popup-title { font-weight: bold; font-size: 15px; margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 4px; }
+    .popup-header { margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 6px; }
+    .popup-title { font-weight: bold; font-size: 15px; }
+    .popup-sub { font-size: 12px; color: #666; margin-top: 2px; line-height: 1.3; }
     .family-list { list-style: none; padding: 0; margin: 0; }
     .family-list li { margin: 5px 0; font-size: 14px; }
     .tested-link { font-weight: bold; color: #0056b3; text-decoration: underline; cursor: pointer; }
@@ -114,11 +116,18 @@
 
       rows.forEach(row => {
         const vName = row['Kylän nimi']?.trim();
+        const vLocationInfo = row['Paikkakuntatieto']?.trim() || '';
         const lat = parseCoord(row['Leveysaste (Lat)']);
         const lon = parseCoord(row['Pituusaste (Lon)']);
 
         if (vName && !isNaN(lat) && !isNaN(lon)) {
-          currentVillage = { name: vName, lat: lat, lon: lon, families: [] };
+          currentVillage = {
+            name: vName,
+            locationInfo: vLocationInfo,
+            lat: lat,
+            lon: lon,
+            families: []
+          };
           villages.push(currentVillage);
         }
 
@@ -154,9 +163,9 @@
         });
         listHtml += '</ul>';
 
-        marker.bindPopup(`<div class="popup-title">${v.name}</div>${listHtml}`);
+        const subHtml = v.locationInfo ? `<div class="popup-sub">${v.locationInfo}</div>` : '';
+        marker.bindPopup(`<div class="popup-header"><div class="popup-title">${v.name}</div>${subHtml}</div>${listHtml}`);
 
-        // Avaa ponnahdusikkunan heti hiiren viemisellä (hover)
         marker.on('pointerover', function() {
           this.openPopup();
         });
@@ -166,9 +175,10 @@
     window.showFamily = function(vIndex, fIndex) {
       const village = villages[vIndex];
       const family = village.families[fIndex];
+      const locationText = village.locationInfo ? `${village.name} – ${village.locationInfo}` : village.name;
       
       let html = `
-        <small style="color:#666;">${village.name}</small>
+        <small style="color:#666;">${locationText}</small>
         <h2 style="margin: 4px 0;">${family.name}</h2>
       `;
       if (family.haplogroup) {
