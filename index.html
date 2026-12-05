@@ -16,6 +16,7 @@
     .modal-close { position: fixed; top: 18px; right: 24px; width: 38px; height: 38px; border-radius: 50%; background: #d9534f; color: #fff; border: 2px solid #fff; font-size: 22px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2100; }
     .zoom-controls { position: fixed; top: 18px; left: 24px; display: flex; gap: 4px; background: #fff; padding: 4px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.35); z-index: 2100; }
     .zoom-btn { min-width: 34px; height: 32px; border: 1px solid #ccc; background: #f8f9fa; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; color: #222; padding: 0 8px; }
+    .zoom-btn:hover { background: #e2e6ea; }
     .zoom-level { font-size: 13px; font-weight: 600; }
     .modal-scroll { width: 100%; height: 100%; overflow: auto; border-radius: 4px; }
     .modal-img { width: 150%; max-width: none; height: auto; display: block; transition: width 0.15s ease; }
@@ -37,16 +38,16 @@
     #loading { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); background: white; padding: 10px 20px; border-radius: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); z-index: 1000; font-size: 14px; font-weight: 500; }
   </style>
 </head>
-  <body>
+<body>
   <div id="map-notice">Huom: tässä on esitetty Vienan Karjalan historiallisten paikkakuntien sijainti nykyaikaan (tiestöineen, rautateineen ym. infralla) sijoittuvaan kartalla. <span class="hist-map-link" onclick="openHistMap()">Historiallinen kartta</span></div>
-  <div id="hist-modal" onclick="closeHistMap(event)"><div class="zoom-controls" onclick="event.stopPropagation()"><button class="zoom-btn" onclick="zoomHistMap(-25)">&minus;</button><button class="zoom-btn zoom-level" onclick="resetHistZoom()" id="zoom-label">150%</button><button class="zoom-btn" onclick="zoomHistMap(25)">+</button></div><button class="modal-close" onclick="closeHistMap()">&times;</button><div class="modal-box" onclick="event.stopPropagation()"><div class="modal-scroll"><img src="wanha_kartta.png" alt="Historiallinen kartta" class="modal-img" id="hist-img" /></div></div></div>
+  <div id="hist-modal" onclick="closeHistMap(event)"><div class="zoom-controls" onclick="event.stopPropagation()"><button class="zoom-btn" onclick="zoomHistMap(-25)" title="Loitonna">&minus;</button><button class="zoom-btn zoom-level" onclick="resetHistZoom()" title="Palauta 150%" id="zoom-label">150%</button><button class="zoom-btn" onclick="zoomHistMap(25)" title="Lähennä">+</button></div><button class="modal-close" onclick="closeHistMap()" title="Sulje">&times;</button><div class="modal-box" onclick="event.stopPropagation()"><div class="modal-scroll"><img src="wanha_kartta.png" alt="Historiallinen kartta" class="modal-img" id="hist-img" /></div></div></div>
   <div id="loading">Ladataan sukutietoja...</div>
   <div id="map"></div>
   <div id="sidebar"><button class="close-btn" onclick="closeSidebar()">&times;</button><div id="sidebar-content"></div></div>
   <script type="module">
     import { LeafletMap, TileLayer, CircleMarker } from './leaflet.js';
     const SHEET_ID = '2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk';
-    const GOOGLE_SHEETS_CSV_URL = 'https://google.com' + SHEET_ID + '/pub?output=csv';
+    const GOOGLE_SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk/pub?output=csv' + SHEET_ID + '/pub?output=csv';
     const map = new LeafletMap('map').setView([64.8, 30.6], 8);
     new TileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
     let villages = [], currentZoom = 150;
@@ -88,10 +89,9 @@
     window.closeSidebar = () => document.getElementById('sidebar').classList.remove('active');
     window.openHistMap = () => { resetHistZoom(); document.getElementById('hist-modal').classList.add('active'); };
     window.closeHistMap = () => document.getElementById('hist-modal').classList.remove('active');
-    window.zoomHistMap = d => { currentZoom = Math.min(350, Math.max(75, currentZoom + d)); document.getElementById('hist-img').style.width = currentZoom + '%'; document.getElementById('zoom-label').innerText = currentZoom + '%'; };
+    window.zoomHistMap = d => { currentZoom = Math.min(300, Math.max(75, currentZoom + d)); document.getElementById('hist-img').style.width = currentZoom + '%'; document.getElementById('zoom-label').innerText = currentZoom + '%'; };
     window.resetHistZoom = () => { currentZoom = 150; document.getElementById('hist-img').style.width = '150%'; document.getElementById('zoom-label').innerText = '150%'; };
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHistMap(); });
   </script>
 </body>
 </html>
-
