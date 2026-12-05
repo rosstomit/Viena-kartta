@@ -39,15 +39,14 @@
   </style>
 </head>
 <body>
-  <div id="map-notice">Huom: tässä on esitetty Vienan Karjalan historiallisten paikkakuntien sijainti nykyaikaan (tiestöineen, rautateineen ym. infralla) sijoittuvaan kartalla. <span class="hist-map-link" onclick="openHistMap()">Historiallinen kartta</span></div>
-  <div id="hist-modal" onclick="closeHistMap(event)"><div class="zoom-controls" onclick="event.stopPropagation()"><button class="zoom-btn" onclick="zoomHistMap(-25)" title="Loitonna">&minus;</button><button class="zoom-btn zoom-level" onclick="resetHistZoom()" title="Palauta 150%" id="zoom-label">150%</button><button class="zoom-btn" onclick="zoomHistMap(25)" title="Lähennä">+</button></div><button class="modal-close" onclick="closeHistMap()" title="Sulje">&times;</button><div class="modal-box" onclick="event.stopPropagation()"><div class="modal-scroll"><img src="wanha_kartta.png" alt="Historiallinen kartta" class="modal-img" id="hist-img" /></div></div></div>
+  <div id="map-notice">Huom: tässä on esitetty Vienan Karjalan historiallisten paikkakuntien sijainti nykyaikaan (tiestöineen, rautateineen, ym.) sijoittuvaan kartalla. <span class="hist-map-link" onclick="openHistMap()">Historiallinen kartta</span></div>
+  <div id="hist-modal" onclick="closeHistMap(event)"><div class="zoom-controls" onclick="event.stopPropagation()"><button class="zoom-btn" onclick="zoomHistMap(-25)">&minus;</button><button class="zoom-btn zoom-level" onclick="resetHistZoom()" id="zoom-label">150%</button><button class="zoom-btn" onclick="zoomHistMap(25)">+</button></div><button class="modal-close" onclick="closeHistMap()">&times;</button><div class="modal-box" onclick="event.stopPropagation()"><div class="modal-scroll"><img src="wanha_kartta.png" alt="Historiallinen kartta" class="modal-img" id="hist-img" /></div></div></div>
   <div id="loading">Ladataan sukutietoja...</div>
   <div id="map"></div>
   <div id="sidebar"><button class="close-btn" onclick="closeSidebar()">&times;</button><div id="sidebar-content"></div></div>
   <script type="module">
     import { LeafletMap, TileLayer, CircleMarker } from './leaflet.js';
-    const SHEET_ID = '2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk';
-    const GOOGLE_SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk/pub?output=csv' + SHEET_ID + '/pub?output=csv';
+    const GOOGLE_SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk/pub?output=csv';
     const map = new LeafletMap('map').setView([64.8, 30.6], 8);
     new TileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
     let villages = [], currentZoom = 150;
