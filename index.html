@@ -43,7 +43,7 @@
   <div id="sidebar"><button class="close-btn" onclick="closeSidebar()">&times;</button><div id="sidebar-content"></div></div>
   <script type="module">
     import { LeafletMap, TileLayer, CircleMarker } from './leaflet.js';
-    const GOOGLE_SHEETS_CSV_URL = 'https://google.com';
+    const GOOGLE_SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk/pub?output=csv';
     const map = new LeafletMap('map').setView([64.8, 30.6], 8);
     new TileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
     let villages = [];
