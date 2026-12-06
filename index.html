@@ -47,8 +47,7 @@
   <div id="sidebar"><button class="close-btn" onclick="closeSidebar()">&times;</button><div id="sidebar-content"></div></div>
   <script type="module">
     import { LeafletMap, TileLayer, CircleMarker } from './leaflet.js';
-    const SHEET_ID = '2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk';
-    const GOOGLE_SHEETS_CSV_URL = 'https://google.com' + SHEET_ID + '/pub?output=csv';
+    const GOOGLE_SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk/pub?output=csv';
     const map = new LeafletMap('map').setView([64.8, 30.6], 8);
     new TileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
     let villages = [], currentZoom = 150;
@@ -63,7 +62,7 @@
         if (vn && !isNaN(lat) && !isNaN(lon)) { cur = { name: vn, locationInfo: r['Paikkakuntatieto']?.trim()||'', size: r['Koko']?.trim()||'', lat, lon, families: [] }; villages.push(cur); }
         const fn = r['Sukunimi']?.trim();
         if (fn && cur) {
-          const rawStatus = (r['Testattu(Kyllä/Osittain/Ei)'] ?? r['Testattu (Kyllä/Osittain/Ei)'] ?? r['Testattu (Kyllä/Ei)'] ?? '').trim().toLowerCase();
+          const rawStatus = (r['Testattu (Kyllä/Osittain/Ei)'] ?? r['Testattu(Kyllä/Osittain/Ei)'] ?? r['Testattu (Kyllä/Ei)'] ?? '').trim().toLowerCase();
           cur.families.push({ name: fn, status: rawStatus, haplogroup: r['Haploryhmä']?.trim()||'', ancestor: r['Esi-isä']?.trim()||'', info: r['Perustietoteksti']?.trim()||'', treeImg: r['Sukupuukuva']?.trim()||'' });
         }
       });
