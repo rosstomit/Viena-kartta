@@ -29,7 +29,8 @@
     .family-list { list-style: none; padding: 0; margin: 0; }
     .family-list li { margin: 7px 0; font-size: 14px; }
     .tested-link { font-weight: bold; color: #0056b3; text-decoration: underline; cursor: pointer; }
-    .untested { color: #555; }
+    .partial-link { font-weight: normal; color: #0056b3; text-decoration: underline; cursor: pointer; }
+    .untested-link { font-weight: normal; color: #444; text-decoration: underline; cursor: pointer; }
     .untested-tag { font-size: 12px; color: #888; font-style: italic; }
     .ancestor-sub { font-size: 12px; color: #444; margin-top: 1px; padding-left: 2px; }
     .haplo-badge { display: inline-block; background: #e8f0fe; color: #1967d2; padding: 4px 10px; border-radius: 12px; font-weight: 600; font-size: 13px; margin: 8px 0 12px 0; }
@@ -39,14 +40,15 @@
   </style>
 </head>
 <body>
-  <div id="map-notice">Huom: tässä on esitetty Vienan Karjalan historiallisten paikkakuntien sijainti nykyaikaan (tiestöineen, rautateineen, ym.) sijoittuvaan kartalla. <span class="hist-map-link" onclick="openHistMap()">Historiallinen kartta</span></div>
+  <div id="map-notice">Huom: tässä on esitetty Vienan Karjalan historiallisten paikkakuntien sijainti nykyaikaan (tiestöineen, rautateineen ym. infralla) sijoittuvaan kartalla. <span class="hist-map-link" onclick="openHistMap()">Historiallinen kartta</span></div>
   <div id="hist-modal" onclick="closeHistMap(event)"><div class="zoom-controls" onclick="event.stopPropagation()"><button class="zoom-btn" onclick="zoomHistMap(-25)">&minus;</button><button class="zoom-btn zoom-level" onclick="resetHistZoom()" id="zoom-label">150%</button><button class="zoom-btn" onclick="zoomHistMap(25)">+</button></div><button class="modal-close" onclick="closeHistMap()">&times;</button><div class="modal-box" onclick="event.stopPropagation()"><div class="modal-scroll"><img src="wanha_kartta.png" alt="Historiallinen kartta" class="modal-img" id="hist-img" /></div></div></div>
   <div id="loading">Ladataan sukutietoja...</div>
   <div id="map"></div>
   <div id="sidebar"><button class="close-btn" onclick="closeSidebar()">&times;</button><div id="sidebar-content"></div></div>
   <script type="module">
     import { LeafletMap, TileLayer, CircleMarker } from './leaflet.js';
-    const GOOGLE_SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk/pub?output=csv';
+    const SHEET_ID = '2PACX-1vQmOhG7xzANVPHRMShA01biZvXdDkLW1IuCztQd2noRsu-E9n1MtIIwvHiLuNjNnSzn_1a14pQOv4lk';
+    const GOOGLE_SHEETS_CSV_URL = 'https://google.com' + SHEET_ID + '/pub?output=csv';
     const map = new LeafletMap('map').setView([64.8, 30.6], 8);
     new TileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
     let villages = [], currentZoom = 150;
@@ -60,14 +62,23 @@
         const vn = r['Kylän nimi']?.trim(), lat = parseCoord(r['Leveysaste (Lat)']), lon = parseCoord(r['Pituusaste (Lon)']);
         if (vn && !isNaN(lat) && !isNaN(lon)) { cur = { name: vn, locationInfo: r['Paikkakuntatieto']?.trim()||'', size: r['Koko']?.trim()||'', lat, lon, families: [] }; villages.push(cur); }
         const fn = r['Sukunimi']?.trim();
-        if (fn && cur) { cur.families.push({ name: fn, tested: r['Testattu (Kyllä/Ei)']?.trim().toLowerCase()==='kyllä', haplogroup: r['Haploryhmä']?.trim()||'', ancestor: r['Esi-isä']?.trim()||'', info: r['Perustietoteksti']?.trim()||'', treeImg: r['Sukupuukuva']?.trim()||'' }); }
+        if (fn && cur) {
+          const rawStatus = (r['Testattu(Kyllä/Osittain/Ei)'] ?? r['Testattu (Kyllä/Osittain/Ei)'] ?? r['Testattu (Kyllä/Ei)'] ?? '').trim().toLowerCase();
+          cur.families.push({ name: fn, status: rawStatus, haplogroup: r['Haploryhmä']?.trim()||'', ancestor: r['Esi-isä']?.trim()||'', info: r['Perustietoteksti']?.trim()||'', treeImg: r['Sukupuukuva']?.trim()||'' });
+        }
       });
       villages.forEach((v, vi) => {
         const m = new CircleMarker([v.lat, v.lon], { radius: getRadius(v.size), fillColor: '#d9534f', color: '#fff', weight: 2, opacity: 1, fillOpacity: 0.9 }).addTo(map);
         let lh = '<ul class="family-list">';
         v.families.forEach((f, fi) => {
           const al = f.ancestor ? `<div class="ancestor-sub">Esi-isä: ${f.ancestor}</div>` : '';
-          lh += f.tested ? `<li><span class="tested-link" onclick="showFamily(${vi},${fi})">${f.name}</span>${al}</li>` : `<li class="untested">${f.name} <span class="untested-tag">(ei DNA-testattu)</span>${al}</li>`;
+          if (f.status === 'kyllä') {
+            lh += `<li><span class="tested-link" onclick="showFamily(${vi},${fi})">${f.name}</span>${al}</li>`;
+          } else if (f.status === 'osittain') {
+            lh += `<li><span class="partial-link" onclick="showFamily(${vi},${fi})">${f.name}</span>${al}</li>`;
+          } else {
+            lh += `<li><span class="untested-link" onclick="showFamily(${vi},${fi})">${f.name}</span> <span class="untested-tag">(ei testattu)</span>${al}</li>`;
+          }
         });
         lh += '</ul>';
         const sh = v.locationInfo ? `<div class="popup-sub">${v.locationInfo}</div>` : '';
